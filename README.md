@@ -50,6 +50,7 @@ python3 trailing_stop.py
 | `ACTIVATE_PCT` | `0` (off) | Only arm the stop after this % gain, so early dips don't trigger it |
 | `POLL_SEC` | `15` | Seconds between price checks |
 | `DRY_RUN` | `0` | `1` = paper mode: real prices, no transactions sent |
+| `PAPER_USD` | `100` | In paper mode, pretend to hold this many dollars of the token |
 | `SOL_RPC_URL` | public mainnet | Use a free Helius/QuickNode URL for reliability |
 
 **Example:** you hold BONK worth $100. It climbs to $130, so the stop is now at $117 (10% below the high). If BONK falls back to $117, the bot sells and you keep the gain. If a sell fails on-chain, it retries on the next check.
