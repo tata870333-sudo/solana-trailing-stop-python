@@ -108,12 +108,14 @@ def main():
 
     balance = token_balance(pubkey, TARGET_MINT)
     if balance == 0 and DRY_RUN:
-        balance = int(os.getenv("PAPER_AMOUNT", "1000000"))
-        log(f"Paper mode: wallet holds none of this token, pretending to hold {balance} raw units.")
+        usd = float(os.getenv("PAPER_USD", "100"))
+        balance = int(get_quote(USDC, TARGET_MINT, int(usd * 1e6))["outAmount"])
+        log(f"Paper mode: wallet holds none of this token, pretending to hold ${usd:g} worth ({balance} raw units).")
     if balance == 0:
         raise SystemExit("This wallet holds none of TARGET_MINT. Buy some first, or use DRY_RUN=1.")
     sell_raw = int(balance * SELL_PCT / 100)
 
+    fmt = (lambda v: f"{v / 1e9:.4f} SOL") if SELL_TO == WSOL else (lambda v: f"${v / 1e6:,.2f}")
     start = high = None
     armed = ACTIVATE_PCT <= 0
     while True:
@@ -122,7 +124,7 @@ def main():
             value = int(q["outAmount"])                       # what the position is worth right now
             if start is None:
                 start = high = value
-                log(f"Starting value: {value} raw {out_name}")
+                log(f"Starting value: {fmt(value)}")
             high = max(high, value)
             gain = (value - start) / start * 100
             from_high = (high - value) / high * 100
@@ -130,7 +132,7 @@ def main():
                 armed = True; log(f"Trailing stop ARMED at +{gain:.2f}%")
             stop_hit = armed and from_high >= TRAIL_PCT
             tp_hit = TP_PCT > 0 and gain >= TP_PCT
-            log(f"Value {gain:+.2f}% vs start | {from_high:.2f}% below high (stop at {TRAIL_PCT}%)"
+            log(f"Value {fmt(value)} ({gain:+.2f}%) | {from_high:.2f}% below high (stop at {TRAIL_PCT}%)"
                 + ("" if armed else " | not armed yet"))
             if stop_hit or tp_hit:
                 why = "TAKE PROFIT" if tp_hit else "TRAILING STOP"
